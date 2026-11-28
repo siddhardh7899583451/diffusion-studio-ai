@@ -59,19 +59,6 @@ Open `tests/index.html` or use the **Testing & About** section in the app.
 - [Mathematical foundations](docs/mathematical-foundations.md)
 - [Model conversion](docs/model-conversion.md)
 - [Verification report](docs/verification-report.md)
-
-## Deploy — Hugging Face Static Space
-
-1. Create a new Space → **Static**
-2. Upload this repository contents (ensure `index.html` is at the Space root)
-3. README YAML front matter above is already valid for HF
-
-## Deploy — GitHub Pages
-
-1. Push this folder as a repository (or `/docs` / branch)
-2. Settings → Pages → Deploy from branch → root
-3. Site is ready at `https://<user>.github.io/<repo>/`
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
