@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diffusion Studio AI — Test Runner</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0f14; color: #e2e8f0; padding: 2rem; }
+    .pass { color: #10b981; }
+    .fail { color: #ef4444; }
+    pre { background: #151c27; padding: 1rem; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Mathematical Test Runner</h1>
+  <button id="run">Run all tests</button>
+  <pre id="out">Click Run…</pre>
+  <script type="module">
+    import { runSchedulerChecks, summarizeResults } from '../js/validation.js';
+    document.getElementById('run').onclick = () => {
+      const results = runSchedulerChecks();
+      const s = summarizeResults(results);
+      document.getElementById('out').textContent =
+        `${s.passed}/${s.total} passed\n\n` +
+        results.map(r => `${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.error ? ' :: ' + r.error : ''}`).join('\n');
+    };
+  </script>
+</body>
+</html>

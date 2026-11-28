@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diffusion Studio AI — Interactive Diffusion Models</title>
+  <meta name="description" content="Interactive educational platform for diffusion models: forward process, reverse generation, noise schedules, and industry applications. 100% browser-based." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <strong>Diffusion Studio AI</strong>
+        <span>Interactive Diffusion Models &amp; Industry Apps</span>
+      </div>
+      <nav>
+        <a href="#overview" class="nav-link active" data-section="overview">Overview</a>
+        <a href="#forward" class="nav-link" data-section="forward">Forward Diffusion</a>
+        <a href="#reverse" class="nav-link" data-section="reverse">Reverse Generation</a>
+        <a href="#scheduler" class="nav-link" data-section="scheduler">Scheduler Explorer</a>
+        <a href="#variation" class="nav-link" data-section="variation">Image Variation</a>
+        <a href="#industry" class="nav-link" data-section="industry">Industry Applications</a>
+        <a href="#learning" class="nav-link" data-section="learning">Learning Center</a>
+        <a href="#testing" class="nav-link" data-section="testing">Testing &amp; About</a>
+      </nav>
+      <div style="margin-top:1.5rem;padding:0 0.5rem">
+        <button class="btn secondary" id="theme-toggle" type="button">Toggle theme</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- OVERVIEW -->
+      <section id="overview" class="section active">
+        <div class="topbar">
+          <div>
+            <h1>Diffusion Studio AI</h1>
+            <p class="subtitle">Interactive educational platform demonstrating how diffusion models transform noise into structure.</p>
+          </div>
+          <span id="model-badge" class="badge">Loading…</span>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Forward process</h3>
+            <p>Explore <code>q(x<sub>t</sub>|x<sub>0</sub>)</code> with linear and cosine schedules. Animate noise injection on digit presets.</p>
+          </div>
+          <div class="card">
+            <h3>Reverse generation</h3>
+            <p>DDPM / DDIM sampling with classifier-free guidance. Uses a verified ONNX U-Net when available.</p>
+          </div>
+          <div class="card">
+            <h3>Industry demos</h3>
+            <p>Healthcare, gaming textures, fashion silhouettes, and molecular coordinates — clearly labeled educational simulations.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Core equation</h3>
+          <div class="formula">x<sub>t</sub> = √(ᾱ<sub>t</sub>) · x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) · ε &nbsp;&nbsp; ε ∼ 𝒩(0, I)</div>
+          <p style="margin-top:0.75rem;color:var(--text-muted)">
+            ᾱ<sub>t</sub> is the cumulative product of (1 − β<sub>s</sub>). This closed form lets the lab jump to any timestep without simulating every intermediate step.
+          </p>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Architecture notes</h3>
+          <ul>
+            <li>Static HTML / CSS / JS — no backend, no API keys.</li>
+            <li>Optional ONNX Runtime Web inference for the original Time-Conditioned U-Net (16×16, 50 steps, 10 classes + null token).</li>
+            <li>Compatible with GitHub Pages and Hugging Face Static Spaces.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- FORWARD -->
+      <section id="forward" class="section">
+        <h1>Forward Diffusion Lab</h1>
+        <p class="subtitle">Watch a clean image become pure noise under a mathematically exact forward process.</p>
+        <div class="controls">
+          <div class="control">
+            <label>Digit</label>
+            <select id="fwd-digit">
+              <option>0</option><option>1</option><option>2</option><option selected>3</option>
+              <option>4</option><option>5</option><option>6</option><option>7</option>
+              <option>8</option><option>9</option>
+            </select>
+          </div>
+          <div class="control">
+            <label>Timestep <strong id="fwd-t-label">0</strong></label>
+            <input type="range" id="fwd-t" min="0" max="49" value="0" />
+          </div>
+          <div class="control">
+            <label>Schedule</label>
+            <select id="fwd-schedule">
+              <option value="linear">Linear</option>
+              <option value="cosine">Cosine</option>
+            </select>
+          </div>
+          <button class="btn" id="fwd-play" type="button">Animate</button>
+          <button class="btn secondary" id="fwd-pause" type="button">Pause</button>
+          <button class="btn secondary" id="fwd-reset" type="button">Reset</button>
+        </div>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Clean x<sub>0</sub></h3>
+            <div class="canvas-box"><canvas id="fwd-clean" width="160" height="160"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Noise ε</h3>
+            <div class="canvas-box"><canvas id="fwd-noise" width="160" height="160"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Noisy x<sub>t</sub></h3>
+            <div class="canvas-box"><canvas id="fwd-noisy" width="160" height="160"></canvas></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <div class="metrics">
+            <div class="metric"><span>β<sub>t</sub></span><strong id="fwd-beta">—</strong></div>
+            <div class="metric"><span>α<sub>t</sub></span><strong id="fwd-alpha">—</strong></div>
+            <div class="metric"><span>ᾱ<sub>t</sub></span><strong id="fwd-alphabar">—</strong></div>
+            <div class="metric"><span>Signal retained</span><strong id="fwd-signal">—</strong></div>
+            <div class="metric"><span>Noise contribution</span><strong id="fwd-noise-pct">—</strong></div>
+            <div class="metric"><span>SNR</span><strong id="fwd-snr">—</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REVERSE -->
+      <section id="reverse" class="section">
+        <h1>Reverse Generation Studio</h1>
+        <p class="subtitle" id="rev-status">Initializing…</p>
+        <div class="controls">
+          <div class="control">
+            <label>Digit class</label>
+            <select id="rev-digit">
+              <option>0</option><option>1</option><option>2</option><option selected>3</option>
+              <option>4</option><option>5</option><option>6</option><option>7</option>
+              <option>8</option><option>9</option>
+            </select>
+          </div>
+          <div class="control">
+            <label>Guidance scale</label>
+            <input type="number" id="rev-guidance" value="3" min="1" max="10" step="0.5" />
+          </div>
+          <div class="control">
+            <label>Mode</label>
+            <select id="rev-mode">
+              <option value="ddpm">DDPM</option>
+              <option value="ddim">DDIM</option>
+            </select>
+          </div>
+          <div class="control">
+            <label>Seed</label>
+            <input type="number" id="rev-seed" value="42" />
+          </div>
+          <div class="control">
+            <label><input type="checkbox" id="rev-det" /> Deterministic</label>
+          </div>
+          <button class="btn violet" id="rev-generate" type="button">Generate</button>
+        </div>
+        <div class="progress"><div id="rev-progress"></div></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Current / final</h3>
+            <div class="canvas-box"><canvas id="rev-current" width="160" height="160"></canvas></div>
+            <div class="canvas-box" style="margin-top:0.5rem"><canvas id="rev-final" width="160" height="160"></canvas></div>
+            <p style="font-size:0.85rem;color:var(--text-muted)">Inference mode: <strong id="rev-mode-label">—</strong></p>
+          </div>
+          <div class="card">
+            <h3>Denoising trajectory</h3>
+            <div class="traj" id="rev-trajectory"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCHEDULER -->
+      <section id="scheduler" class="section">
+        <h1>Noise Scheduler Explorer</h1>
+        <p class="subtitle">Compare linear and cosine β schedules. All curves are computed live from the scheduler implementation.</p>
+        <button class="btn secondary" id="sched-rebuild" type="button">Rebuild charts</button>
+        <div class="grid grid-2" style="margin-top:1rem">
+          <div class="card chart-wrap"><h3>β over time</h3><canvas id="chart-beta" width="560" height="220"></canvas></div>
+          <div class="card chart-wrap"><h3>ᾱ (cumulative α)</h3><canvas id="chart-alphabar" width="560" height="220"></canvas></div>
+          <div class="card chart-wrap"><h3>SNR (dB)</h3><canvas id="chart-snr" width="560" height="220"></canvas></div>
+          <div class="card chart-wrap"><h3>Signal vs noise (linear)</h3><canvas id="chart-signal" width="560" height="220"></canvas></div>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Linear vs cosine</h3>
+          <p>Linear spreads noise evenly across timesteps. Cosine (Nichol &amp; Dhariwal) keeps more signal longer in early steps and is often preferred for sample quality at fewer steps.</p>
+        </div>
+      </section>
+
+      <!-- VARIATION -->
+      <section id="variation" class="section">
+        <h1>Image Variation Studio</h1>
+        <p class="subtitle">Inject noise to a chosen timestep, then denoise — the classic image-to-image diffusion pattern.</p>
+        <div class="controls">
+          <div class="control">
+            <label>Digit</label>
+            <select id="var-digit">
+              <option>0</option><option>1</option><option>2</option><option selected>3</option>
+              <option>4</option><option>5</option><option>6</option><option>7</option>
+              <option>8</option><option>9</option>
+            </select>
+          </div>
+          <div class="control">
+            <label>Noise step</label>
+            <input type="number" id="var-step" value="15" min="1" max="49" />
+          </div>
+          <div class="control">
+            <label>Seed</label>
+            <input type="number" id="var-seed" value="7" />
+          </div>
+          <button class="btn" id="var-run" type="button">Generate variation</button>
+        </div>
+        <p id="var-meta" style="color:var(--text-muted)"></p>
+        <div class="grid grid-3">
+          <div class="card"><h3>Original</h3><div class="canvas-box"><canvas id="var-orig" width="160" height="160"></canvas></div></div>
+          <div class="card"><h3>Noisy</h3><div class="canvas-box"><canvas id="var-noisy" width="160" height="160"></canvas></div></div>
+          <div class="card"><h3>Result</h3><div class="canvas-box"><canvas id="var-result" width="160" height="160"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- INDUSTRY -->
+      <section id="industry" class="section">
+        <h1>Industry Applications</h1>
+        <p class="subtitle">Educational demonstrations inspired by real domains. Every panel is labeled as a simulation.</p>
+        <div class="case-tabs">
+          <button type="button" data-case="healthcare">Healthcare MRI</button>
+          <button type="button" data-case="gaming">Gaming textures</button>
+          <button type="button" data-case="fashion">Fashion e-commerce</button>
+          <button type="button" data-case="drug">Drug discovery</button>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label>Noise level</label>
+            <input type="range" id="ind-noise" min="0.05" max="0.9" step="0.05" value="0.4" />
+          </div>
+        </div>
+        <h2 id="ind-title">—</h2>
+        <div class="disclaimer" id="ind-disclaimer"></div>
+        <div class="grid grid-3">
+          <div class="card"><h3>Original</h3><div class="canvas-box"><canvas id="ind-clean" width="192" height="192"></canvas></div></div>
+          <div class="card"><h3>Noisy</h3><div class="canvas-box"><canvas id="ind-noisy" width="192" height="192"></canvas></div></div>
+          <div class="card"><h3>Processed</h3><div class="canvas-box"><canvas id="ind-result" width="192" height="192"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- LEARNING -->
+      <section id="learning" class="section learning">
+        <h1>Learning Center</h1>
+        <div class="card">
+          <h3>DDPM in one page</h3>
+          <ol>
+            <li><strong>Forward:</strong> gradually add Gaussian noise for T steps using schedule β<sub>t</sub>.</li>
+            <li><strong>Closed form:</strong> sample any x<sub>t</sub> directly from x<sub>0</sub> using ᾱ<sub>t</sub>.</li>
+            <li><strong>Train:</strong> a network ε<sub>θ</sub>(x<sub>t</sub>, t) predicts the noise that was added.</li>
+            <li><strong>Reverse:</strong> start from x<sub>T</sub> ∼ 𝒩(0,I) and iteratively remove predicted noise.</li>
+            <li><strong>CFG:</strong> combine conditional and unconditional predictions to strengthen class fidelity.</li>
+          </ol>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>U-Net used here</h3>
+          <p>Time-conditioned U-Net: base channels 32, time embedding 64, class embedding (10 digits + null), 16×16 grayscale. Sinusoidal timestep embedding + residual conv blocks with GroupNorm. Exported to ONNX and verified against PyTorch (max abs error ≈ 2×10<sup>−6</sup>).</p>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Honesty about modes</h3>
+          <p>If the ONNX model loads, reverse generation is true neural inference in the browser. If it fails (CORS, WASM, older browser), the UI switches to an <em>educational simulation</em> and labels outputs accordingly. Industry modules are always procedural illustrations.</p>
+        </div>
+      </section>
+
+      <!-- TESTING -->
+      <section id="testing" class="section">
+        <h1>Testing &amp; About</h1>
+        <div class="card">
+          <button class="btn" id="run-tests" type="button">Run mathematical tests</button>
+          <div id="test-results" style="margin-top:1rem"></div>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>About</h3>
+          <p>Diffusion Studio AI — rebuilt as a 100% static browser application for GitHub Pages and Hugging Face Static Spaces. No servers, no API keys, no tracking.</p>
+          <p>Reference concepts from the original Diffusion Studio project (FastAPI + PyTorch). This rebuild does not reuse that backend.</p>
+        </div>
+        <div class="footer">© <span id="year"></span> Diffusion Studio AI · MIT License · Educational use</div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
